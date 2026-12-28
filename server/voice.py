@@ -9,10 +9,26 @@ from fastapi import HTTPException
 MODEL = os.getenv('POOLOMKOO_MODEL', 'turbo')
 CACHE = Path(__file__).resolve().parents[1] / '.models'
 LOCK = Lock()
+SHENAVA_REPO = 'Reza2kn/Shenava-Rizeh-v1.6'
+SHENAVA_REVISION = 'ba40e475ebb59484ef5ffbfdd7cb030848525e34'
+
+
+def shenava_files(*, download=False):
+    from huggingface_hub import hf_hub_download
+    return tuple(
+        hf_hub_download(SHENAVA_REPO, name, revision=SHENAVA_REVISION, cache_dir=CACHE,
+                        token=False, local_files_only=not download)
+        for name in ('shenava-rizeh-v1.6.tzf', 'silero_vad.onnx')
+    )
 
 
 @lru_cache(maxsize=1)
 def model():
+    if MODEL == 'shenava':
+        from tinyasr import Model
+        weights, vad = shenava_files()
+        return Model(weights, vad=vad, offline=True, threads=4)
+
     from faster_whisper import WhisperModel
     return WhisperModel(MODEL, device='cpu', compute_type='int8', download_root=str(CACHE),
                         local_files_only=True, cpu_threads=4)
@@ -33,7 +49,23 @@ def decode(data):
                 frames.append(pcm.to_ndarray().ravel())
     if length < 4000:
         raise ValueError('empty audio')
-    return np.concatenate(frames).astype('float32') / 32768
+    return np.concatenate(frames)
+
+
+def shenava_text(recognizer, samples):
+    from tinyasr import Commit, Piece, Result
+
+    # The stream API accepts up to one second of mono 16 kHz PCM per call.
+    # Only committed words are final. Partial events replace earlier guesses.
+    pieces = []
+    with recognizer.stream(language='fa') as stream:
+        def collect(events):
+            pieces.extend(Piece('fa', e.words) for e in events if isinstance(e, Commit))
+
+        for pos in range(0, len(samples), 16000):
+            collect(stream.push(samples[pos:pos + 16000].astype('<i2', copy=False).tobytes()))
+        collect(stream.finish())
+    return Result(tuple(pieces)).text.strip()
 
 
 def transcribe(data: bytes):
@@ -48,17 +80,30 @@ def transcribe(data: bytes):
             recognizer = model()
         except Exception as error:
             raise HTTPException(503, 'model unavailable') from error
-        segments, _ = recognizer.transcribe(samples, language='fa', task='transcribe', beam_size=5,
-                                            vad_filter=True, condition_on_previous_text=False)
-        text = ' '.join(s.text.strip() for s in segments).strip()
+        if MODEL == 'shenava':
+            text = shenava_text(recognizer, samples)
+        else:
+            segments, _ = recognizer.transcribe(
+                samples.astype('float32') / 32768, language='fa', task='transcribe',
+                beam_size=5, vad_filter=True, condition_on_previous_text=False,
+            )
+            text = ' '.join(s.text.strip() for s in segments).strip()
     if not text:
         raise HTTPException(422, 'no speech')
     return {'text': text, 'language': 'fa', 'model': MODEL}
 
 
 if __name__ == '__main__':
-    from faster_whisper.utils import download_model
-    download_model(MODEL, cache_dir=str(CACHE))
-    if 'fa' not in model().supported_languages:
-        raise SystemExit('Choose a multilingual Whisper model for Persian.')
-    print(f'Whisper {MODEL} is ready for Persian transcription.')
+    if MODEL == 'shenava':
+        from importlib.util import find_spec
+        if find_spec('tinyasr') is None:
+            raise SystemExit('Install server/requirements-shenava.txt first.')
+        shenava_files(download=True)
+        languages = model().languages
+    else:
+        from faster_whisper.utils import download_model
+        download_model(MODEL, cache_dir=str(CACHE))
+        languages = model().supported_languages
+    if 'fa' not in languages:
+        raise SystemExit('Choose a model that supports Persian.')
+    print(f'{MODEL} is ready for Persian transcription.')

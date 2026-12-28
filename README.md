@@ -7,7 +7,7 @@ The app keeps its ledger in a local SQLite file. It accepts manual entries, Pers
 ## What it includes
 
 - An RTL Persian dashboard with monthly totals, transaction search, category breakdowns, six-month reports, budgets, savings goals, and a personal financial health score.
-- Persian speech transcription with a local CPU `faster-whisper` model. Audio stays on the PoolomKoo server and is never sent to a browser speech service.
+- Offline Persian speech recognition with [Shenava Rizeh or Whisper](docs/persian-speech.md). Both run on the server CPU. The app processes recordings in memory.
 - Persian amount and date parsing for text such as `دیروز دویست هزار تومن برای تاکسی دادم`.
 - Blu Bank statement import for `.xlsx`, `.xls`, and `.csv` files. The importer shows detected columns, lets you set the currency and transaction direction, flags possible duplicates, and waits for approval.
 - Excel export and JSON backup and restore.
@@ -36,20 +36,22 @@ uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r server/requirements-dev.txt
 ```
 
-Download the default Persian-capable model.
+Choose one speech model. For Persian on Apple Silicon or Linux x86-64, start with **Shenava Rizeh v1.6**. Its weights and voice detector total about 37 MB. The [Python wheels](https://github.com/yshalsager/tinyasr-python) support macOS 14+ on ARM64 and Linux x86-64 with glibc 2.28+.
+
+```sh
+uv pip install --python .venv/bin/python -r server/requirements-shenava.txt
+export POOLOMKOO_MODEL=shenava
+```
+
+For Whisper Turbo, leave `POOLOMKOO_MODEL` unset. Then download your chosen model and start the server in the same shell.
 
 ```sh
 HF_HUB_DISABLE_XET=1 HF_HUB_DISABLE_IMPLICIT_TOKEN=1 .venv/bin/python -m server.voice
-```
-
-The download command is safe to repeat. An already downloaded model remains in `.models/`.
-
-Build the frontend and start the private server.
-
-```sh
 npm run build
 npm start
 ```
+
+On subsequent starts, run `POOLOMKOO_MODEL=shenava npm start` for Shenava or `npm start` for the default Whisper Turbo. The server only reads local model files during transcription. If the configured model is missing, voice entry reports an error and you can still type.
 
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) for the landing page or [http://127.0.0.1:8000/app](http://127.0.0.1:8000/app) for the ledger.
 
@@ -63,11 +65,11 @@ The Vite server proxies `/api` to `http://127.0.0.1:8000`.
 
 ## Voice entry
 
-Open the voice entry dialog from the dashboard, record a short Persian sentence, or type it into the same field. PoolomKoo sends the audio to `/api/transcribe`, where the local Whisper model transcribes it with `language='fa'`. The parser then proposes a date, amount, type, title, and category. You can edit every value before saving.
+Choose «ثبت با صدا» on the dashboard. Record one transaction, upload audio, or type a sentence. PoolomKoo sends recordings to `/api/transcribe` on your own server. Review the transcript, then check the proposed amount in tomans, date and category before saving. You can edit every value.
 
 The server accepts audio clips up to 40 seconds and request bodies up to 12 MiB. A clear sentence with an explicit amount gives the best result. The app warns when it hears an ambiguous amount or has to infer the scale of a colloquial phrase such as `تومن`.
 
-The default is `turbo`. Use `POOLOMKOO_MODEL` to select a model already present in `.models/` when you need a smaller download or lower CPU use.
+To try the smaller Whisper model, use the same name for setup and startup.
 
 ```sh
 POOLOMKOO_MODEL=small .venv/bin/python -m server.voice
@@ -114,7 +116,7 @@ The test suite covers the Persian parser, statement detection and deduplication,
 ## Data files
 
 - `data/ledger.sqlite3` holds the single ledger by default.
-- `.models/` holds downloaded Whisper models.
+- `.models/` holds downloaded speech models.
 - `PoolomKoo-backup.json` is a complete, unencrypted client-side backup when you use the dashboard backup button.
 
 The `.gitignore` file excludes these private files from version control.

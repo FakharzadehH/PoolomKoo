@@ -91,7 +91,7 @@ export function VoiceForm({submit, month, transactions, initial = ''}) {
         {recording ? <Square fill="currentColor"/> : waiting ? <LoaderCircle className="spin"/> : <Mic/>}
       </button>
       <strong aria-live="polite">{prompt} {recording && fa(elapsed) + ' ثانیه'}</strong>
-      <small>پردازش روی سرور خودت با Whisper فارسی</small>
+      <small>صدات روی سرور خودت به متن فارسی تبدیل می‌شه.</small>
     </div>
     <label>جمله‌ات رو بنویس یا متن صدا رو اصلاح کن
       <textarea rows={2} placeholder="مثلاً دیروز دویست هزار تومن بنزین زدم" value={sentence} disabled={status !== 'idle'} onChange={e => update(e.target.value)} maxLength={500}/>
@@ -141,6 +141,7 @@ export function EntryForm({initial={}, save, remove, busy, back}) {
   return <form className="editor" onSubmit={commit}>
     {initial.sentence && <div className="notice">«{initial.sentence}» <button type="button" className="plain" onClick={back}>اصلاح جمله</button></div>}
     {initial.warning && <p className="warning">{initial.warning}</p>}
+    {initial.source === 'voice' && !initial.id && !initial.warning && <small>قبل از ثبت، مبلغ رو به تومان چک کن.</small>}
     <div className="switch">{['expense','income'].map(t => <button key={t} type="button" aria-pressed={t === type} onClick={() => {if(t !== type) {setType(t); setCategory(categories[t][0])}}}>{t === 'income' ? 'درآمد' : 'هزینه'}</button>)}</div>
     <Amount value={amount} onChange={setAmount}/>
     <div className="pair"><label>دسته<select value={category} onChange={e => setCategory(e.target.value)}>{[...new Set([ ...categories[type], category ])].map(c => <option key={c}>{c}</option>)}</select></label>
