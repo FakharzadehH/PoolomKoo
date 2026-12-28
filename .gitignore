@@ -1,0 +1,27 @@
+node_modules
+dist
+.DS_Store
+.env
+.env.*
+!.env.example
+__pycache__
+*.pyc
+.venv/
+.pytest_cache/
+.taste-skill/
+data/
+.models/
+
+# Local ledgers, statements, exports and recordings
+*.sqlite*
+*.db
+*.db-*
+PoolomKoo-backup*.json
+*.xlsx
+*.xls
+*.csv
+*.wav
+*.m4a
+*.mp3
+*.ogg
+*.webm
