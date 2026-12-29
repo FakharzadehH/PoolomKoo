@@ -79,7 +79,7 @@ export function preview(table, settings, transactions) {
   if (!unit || new Set(used).size !== used.length || columns.date == null ||
       [columns.amount, columns.debit, columns.credit].every(x => x == null)) return null
   const known = new Set(transactions.map(t => t.bankKey).filter(Boolean))
-  const manual = new Set(transactions.filter(t => t.source !== 'blu').map(signature))
+  const otherSources = new Set(transactions.filter(t => t.source !== 'blu').map(signature))
   const weakOccurrences = new Map()
   const rows = []
   let skipped = 0, duplicates = 0
@@ -94,7 +94,7 @@ export function preview(table, settings, transactions) {
     delete record.weakKey
     if (known.has(record.bankKey)) { duplicates++; continue }
     known.add(record.bankKey)
-    rows.push({record, possibleMatch: manual.has(signature(record))})
+    rows.push({record, possibleMatch: otherSources.has(signature(record))})
   }
   return {rows, skipped, duplicates}
 }

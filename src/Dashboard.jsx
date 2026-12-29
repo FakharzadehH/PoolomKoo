@@ -4,6 +4,7 @@ import { fa, inMonth, monthOf, monthName, shiftMonth, summarize, today } from '.
 import { Dialog, EntryForm, PlanForm, VoiceForm } from './Forms'
 import { Breakdown, Plans, Reports, Summary, Transactions } from './Reports'
 import Bank from './Bank'
+import { BluInbox, BluIndicator, useBlu } from './LiveBlu'
 import { request } from './api'
 
 const tabs = {
@@ -25,13 +26,14 @@ export default function Dashboard({brand, toggle}) {
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
   const [busy,setBusy] = useState(false)
+  const feed = useBlu(ledger, setLedger, setNotice)
   const pending = useRef(false)
   const [page,setPage] = useState(Object.hasOwn(tabs,start()) ? start() : 'home')
   const [modal,setModal] = useState(null)
   const [month,setMonth] = useState(monthOf(today()))
   const [filter,setFilter] = useState('')
   const [draft,setDraft] = useState(null)
-  function open(kind, record) {setError(''); setModal({kind, record})}
+  function open(kind, record) {setError(''); setModal({kind, record, revision:ledger?.revision})}
   function close() {setModal(null);setDraft(null);setError('')}
   useEffect(() => {
     request('ledger').then(setLedger).catch(e => setError(e.message))
@@ -57,13 +59,18 @@ export default function Dashboard({brand, toggle}) {
   }, [notice])
   async function save(changes, message) {
     if (pending.current) return false
+    if (modal?.record?.id && modal.revision !== ledger.revision &&
+        JSON.stringify(ledger[modal.kind].find(r => r.id === modal.record.id)) !== JSON.stringify(modal.record)) {
+      setError('این مورد جای دیگه تغییر کرده. فرم رو ببند و دوباره باز کن.')
+      return false
+    }
     pending.current = true
     setBusy(true);setError('')
     try {
       const saved = await request('ledger', {...ledger,...changes, revision:ledger.revision}, 'PUT')
-      setLedger(saved); close(); setNotice(message)
+      setLedger(prev => prev.revision > saved.revision ? prev : saved); feed.refresh(); close(); setNotice(message)
       return true
-    } catch (e) {setError(e.message); return false}
+    } catch (e) {feed.refresh();setError(e.message); return false}
     finally {pending.current = false;setBusy(false)}
   }
   if (!ledger) return <main className="loading">{error ? <><p className="error">{error}</p><button className="button" onClick={() => location.reload()}>تلاش دوباره</button></> : <LoaderCircle className="spin"/>}</main>
@@ -111,6 +118,8 @@ export default function Dashboard({brand, toggle}) {
         {['transactions','home'].includes(page) && primaryActions}
       </div>
       {error && !modal && <p className="error" role="alert">{error}</p>}
+      {['home','transactions'].includes(page) && <BluIndicator feed={feed}/>}
+      {['home','bank','transactions'].includes(page) && <BluInbox {...{feed,ledger,busy}}/>}
       {page === 'home' && <>
         <Summary summary={summary}/>
         <button className="quick" onClick={() => open('voice')}>
@@ -121,13 +130,13 @@ export default function Dashboard({brand, toggle}) {
         </button>
         {alerts.length > 0 && <a className="warning row" href="#budgets">{fa(alerts.length)} دسته به ۸۰٪ بودجه یا بیشتر رسیده. <span>دیدن بودجه‌ها</span></a>}
         <div className="split"><Transactions {...listProps} all={() => filterRows('')}/><Breakdown summary={summary} show={filterRows}/></div>
-        <a className="row bank-shortcut" href="#bank"><span className="inline"><Landmark/>ورود صورتحساب بلو و دریافت خروجی اکسل</span><ArrowLeft/></a>
+        <a className="row bank-shortcut" href="#bank"><span className="inline"><Landmark/>اتصال اعلان‌های بلو، صورتحساب و پشتیبان</span><ArrowLeft/></a>
       </>}
       {page === 'transactions' && <Transactions {...listProps}/>}
       {page === 'reports' && <Reports {...{ledger, month, budgets, summary}} show={filterRows}/>}
       {page === 'budgets' && <Plans items={budgets} budget summary={summary} open={r => open('budgets',r)}/>}
       {page === 'goals' && <Plans items={ledger.goals} summary={summary} open={r => open('goals',r)}/>}
-      {page === 'bank' && <Bank ledger={ledger} busy={busy} save={save}/>}
+      {page === 'bank' && <Bank feed={feed} ledger={ledger} busy={busy} save={save}/>}
     </main>
     {modal && <Dialog key={modal.kind} close={close} title={titles[modal.kind]} busy={busy}>
       {error && <p className="error" role="alert">{error}</p>}

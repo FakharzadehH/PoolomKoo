@@ -6,11 +6,12 @@ export async function request(path, body, method = body === undefined ? 'GET' : 
   }
   let response
   try {
-    response = await fetch('/api/' + path, {body, method, headers, signal: AbortSignal.timeout(90000)})
+    response = await fetch('/api/' + path, {body, method, headers, signal: AbortSignal.timeout(path === 'blu/status' ? 12000 : 90000)})
   } catch {
     throw new Error('ارتباط با سرور پولم‌کو قطع شد. دوباره امتحان کن.')
   }
   if (!response.ok) {
+    if (path.startsWith('blu/') && response.status === 409) throw new Error('وضعیت تغییر کرده. دوباره بررسی کن.')
     const messages = {
       401:'برای ورود، صفحه رو دوباره باز کن.',
       403:'اجازهٔ دسترسی به این سرور رو نداری.',

@@ -2,13 +2,14 @@
 
 PoolomKoo is a self-hosted personal finance app in Persian. Its design draws on [Moniqo](https://moniqoai.ir/). The app opens directly to your ledger at `/app`.
 
-The app keeps its ledger in a local SQLite file. It accepts manual entries, Persian text, Persian speech, and bank statement files. Every voice or file entry goes through a review step before it reaches the ledger.
+The app keeps its ledger in a local SQLite file. It accepts manual entries, Persian text, Persian speech, Blu transaction alerts and statement files. Every voice or file entry goes through a review step before it reaches the ledger.
 
 ## What it includes
 
 - An RTL Persian dashboard with monthly totals, transaction search, category breakdowns, six-month reports, budgets, savings goals, and a personal financial health score.
 - Offline Persian speech recognition with [Persian Lombalo](docs/persian-speech.md) on the server CPU. Shenava and Whisper are also available. The app processes recordings in memory.
 - Persian amount and date parsing for text such as `دیروز دویست هزار تومن برای تاکسی دادم`.
+- Optional [Blu transaction alerts](phone/README.md) from an Android notification or iPhone text message. Choose automatic entry or review. The dashboard checks for changes every three seconds while visible.
 - Blu Bank statement import for `.xlsx`, `.xls`, and `.csv` files. The importer shows detected columns, lets you set the currency and transaction direction, flags possible duplicates, and waits for approval.
 - Excel export and JSON backup and restore.
 - A loopback-only server by default, with optional HTTP Basic Auth for a private host or reverse proxy.
@@ -72,6 +73,10 @@ POOLOMKOO_MODEL=small .venv/bin/python -m server.voice
 POOLOMKOO_MODEL=small npm start
 ```
 
+## Live Blu alerts
+
+On a phone, open the HTTPS dashboard at /app#bank and select Android or iPhone. The [phone guide](phone/README.md) explains pairing, building the signed downloads and revoking the key. Alerts cover supported incoming notifications. For missing or older transactions, import the bank statement. PoolomKoo never signs in to Blu.
+
 ## Blu Bank files
 
 In the Blu app, open the statement screen from the home page, choose a date range, and request an Excel statement. In PoolomKoo, open `بلو و پشتیبان` and upload the `.xlsx` file. The first worksheet is read. The importer supports a metadata row above the headers, Persian and English column names, split debit and credit columns, and a single signed amount column when you choose a direction rule.
@@ -90,7 +95,7 @@ ssh -N -L 127.0.0.1:8000:127.0.0.1:8000 user@your-host
 
 Then visit [the ledger](http://127.0.0.1:8000/app) on that computer. For a private HTTPS reverse proxy, set both `POOLOMKOO_PASSWORD` and `POOLOMKOO_HOST` (hostname only). Preserve the original `Host` header, forward to loopback and restrict access to your own devices. Keep the Vite development server private.
 
-An HTTPS proxy such as Cloudflare that terminates TLS can read the login, audio and ledger requests it forwards. Use the SSH tunnel if you want to keep them off the proxy. The database, JSON backups and Excel exports are unencrypted. Keep them in private storage. Restoring a JSON backup replaces the current ledger.
+An HTTPS proxy such as Cloudflare that terminates TLS can read the login, phone key, audio, alert and ledger requests it forwards. Use the SSH tunnel if you want to keep them off the proxy. The database, JSON backups and Excel exports are unencrypted. Keep them in private storage. Restoring a JSON backup replaces the current ledger.
 
 Set `POOLOMKOO_DB` when you want the database somewhere else.
 
@@ -107,12 +112,12 @@ npm test
 npm run build
 ```
 
-The test suite covers the Persian parser, statement detection and deduplication, ledger validation, revision conflicts, private access checks, spreadsheet parsing, literal Excel text, and the voice API contract without downloading a model during the test run.
+The test suite covers the Persian parser, phone pairing, revocation, concurrent alerts, statement detection and deduplication, ledger validation, revision conflicts, private access checks, spreadsheet parsing, literal Excel text, and the voice API contract without downloading a model during the test run.
 
 ## Data files
 
 - `data/ledger.sqlite3` holds the single ledger by default.
 - `.models/` holds downloaded speech models.
-- `PoolomKoo-backup.json` is a complete, unencrypted client-side backup when you use the dashboard backup button.
+- `PoolomKoo-backup.json` contains the saved ledger in plain text. Phone settings, event receipts and pending alerts stay in SQLite.
 
 The `.gitignore` file excludes these private files from version control.

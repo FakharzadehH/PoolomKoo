@@ -25,3 +25,11 @@ PoolomKoo-backup*.json
 *.mp3
 *.ogg
 *.webm
+
+# Local phone builds and signing material
+phone/build/
+*.jks
+*.keystore
+*.p12
+*.apk
+*.shortcut

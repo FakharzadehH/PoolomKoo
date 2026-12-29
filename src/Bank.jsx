@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { ArrowUpLeft, Check, Download, FileSpreadsheet, Files, Landmark, LoaderCircle, ShieldCheck, Upload } from 'lucide-react'
 import { fields, detect, preview } from './blu'
 import { request } from './api'
+import { BluConnection } from './LiveBlu'
 import { fa, id, jalali, money, sum } from './finance'
 
 function Review({table, ledger, settings, change, onImport, busy, cancel}) {
@@ -44,7 +45,7 @@ function Review({table, ledger, settings, change, onImport, busy, cancel}) {
     </select></label>}
     {!result ? <p className="warning">واحد پول، تاریخ و ستون مبلغ یا برداشت و واریز رو مشخص کن. هر ستون رو فقط یک بار انتخاب کن.</p> : <>
       <p className="muted">{fa(result.duplicates)} ردیف تکراری کنار گذاشته شد. {fa(result.skipped)} ردیف تاریخ، مبلغ یا نوع مشخصی نداشت.</p>
-      {result.rows.some(r => r.possibleMatch) && <p className="warning">ردیف‌هایی که تاریخ، مبلغ و نوعشون با ثبت دستی یا صوتی یکیه، فعلاً انتخاب نشدن.</p>}
+      {result.rows.some(r => r.possibleMatch) && <p className="warning">ردیف‌هایی که تاریخ، مبلغ و نوعشون با یکی از تراکنش‌های دفتر یکیه، فعلاً انتخاب نشدن.</p>}
       <div className="review-list">{result.rows.slice(0,limit).map(r => {
         const t = r.record
         return <label className="review-row" key={t.bankKey}><input type="checkbox" checked={selected(r)} onChange={() => toggle(r)}/>
@@ -58,7 +59,7 @@ function Review({table, ledger, settings, change, onImport, busy, cancel}) {
   </section>
 }
 
-export default function Bank({ledger, save, busy}) {
+export default function Bank({ledger, save, busy, feed}) {
   const [table,setTable] = useState(null)
   const [settings,setSettings] = useState(null)
   const [backup,setBackup] = useState(null)
@@ -93,11 +94,12 @@ export default function Bank({ledger, save, busy}) {
       if (file.size > 12 * 1024**2) throw new Error()
       const parsed = JSON.parse(await file.text())
       if (parsed.poolomkoo !== 1 || !['transactions','budgets','goals'].every(k => Array.isArray(parsed.ledger[k]))) throw new Error()
-      setBackup(parsed.ledger)
+      setBackup({book:parsed.ledger, revision:ledger.revision})
     } catch {setError('فایل پشتیبان پولم‌کو معتبر نیست.')}
   }
   return <div className="stack">
     {error && <p className="error" role="alert">{error}</p>}
+    {!table && <BluConnection feed={feed}/>}
     {!table ? <section className="panel stack">
       <div className="row"><h2><Landmark/> صورتحساب بلوبانک</h2><small>ورود با فایل</small></div>
       <p className="muted">در صفحهٔ خانهٔ بلو، کنار ذره‌بین روی «صورتحساب» بزن. بازه رو انتخاب کن و فایل اکسل بگیر.</p>
@@ -116,9 +118,10 @@ export default function Bank({ledger, save, busy}) {
       <div className="inline wrap-actions"><a className="button" download href="/api/export.xlsx"><FileSpreadsheet/>خروجی اکسل</a>
         <button className="button" onClick={download}><Download/>دریافت پشتیبان</button>
         <label className="button upload-link"><Upload/>بازیابی پشتیبان<input type="file" accept=".json" onChange={e => {chooseBackup(e.target.files[0]);e.target.value=''}}/></label></div>
-      {backup && <div className="notice stack"><p>با بازیابی، دفتر فعلی با {fa(backup.transactions.length)} تراکنش، {fa(backup.budgets.length)} بودجه و {fa(backup.goals.length)} صندوق این فایل جایگزین می‌شه. قبلش یه پشتیبان از دفتر فعلی بگیر.</p>
-        <div className="row"><button className="button danger" disabled={busy} onClick={async () => {if (await save(backup, 'دفتر بازیابی شد.')) {setBackup(null);setTable(null)}}}>جایگزینی دفتر</button><button className="plain" onClick={() => setBackup(null)}>انصراف</button></div></div>}
+      {backup && <div className="notice stack"><p>با بازیابی، دفتر فعلی با {fa(backup.book.transactions.length)} تراکنش، {fa(backup.book.budgets.length)} بودجه و {fa(backup.book.goals.length)} صندوق این فایل جایگزین می‌شه. قبلش یه پشتیبان از دفتر فعلی بگیر.</p>
+        {ledger.revision !== backup.revision && <p className="warning">دفتر تغییر کرده. قبل از جایگزینی، تراکنش‌های جدید رو بررسی کن و دوباره فایل رو انتخاب کن.</p>}
+      <div className="row"><button className="button danger" disabled={busy || ledger.revision !== backup.revision} onClick={async () => {if (await save(backup.book, 'دفتر بازیابی شد.')) {setBackup(null);setTable(null)}}}>جایگزینی دفتر</button><button className="plain" onClick={() => setBackup(null)}>انصراف</button></div></div>}
     </section>
-    <section className="panel stack"><h2><ShieldCheck/> حریم خصوصی</h2><p className="muted">دفترت روی سرور شخصی‌ات ذخیره می‌شه. صدا و فایل صورتحساب برای پردازش به همین سرور می‌رن. فقط تراکنش‌هایی که تأیید می‌کنی وارد دفتر می‌شن.</p></section>
+    <section className="panel stack"><h2><ShieldCheck/> حریم خصوصی</h2><p className="muted">دفترت روی سرور شخصی‌ات ذخیره می‌شه. صدا و فایل صورتحساب برای پردازش به همین سرور می‌رن. ورود فایل با تأیید خودته. برای اعلان‌های بلو می‌تونی ثبت خودکار رو موقع اتصال انتخاب کنی.</p></section>
   </div>
 }

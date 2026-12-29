@@ -53,3 +53,9 @@ test('identical rows without a reference keep separate occurrence keys', () => {
   assert.equal(result.rows.length,2)
   assert.notEqual(result.rows[0].record.bankKey,result.rows[1].record.bankKey)
 })
+
+test('marks statement entries matching a live Blu alert for review', () => {
+  const table = [['date','amount (ریال)','description','type'],['2026-12-26',1500000,'coffee','expense']]
+  const alert = {date:'2026-12-26',source:'blu-alert',type:'expense',amount:1500000,bankKey:'alert:example'}
+  assert.equal(preview(table,detect(table),[alert]).rows[0].possibleMatch,true)
+})

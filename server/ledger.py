@@ -24,7 +24,7 @@ class Transaction(Record):
     category: Name
     type: Literal['expense', 'income']
     amount: Money  # Integer rials, including when the UI shows tomans.
-    source: Literal['manual', 'text', 'voice', 'blu']
+    source: Literal['manual', 'text', 'voice', 'blu', 'blu-alert']
     bankKey: str | None = Field(default=None, max_length=600)
     note: str = Field(default='', max_length=500)
 
@@ -66,6 +66,10 @@ class Ledger(BaseModel):
 def connect():
     DB_PATH.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=5)
+    # Status polling only reads the revision. Avoid taking a write lock on each poll.
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ledger'").fetchone():
+        if db.execute('SELECT 1 FROM ledger WHERE id=1').fetchone():
+            return db
     with db:
         db.execute('CREATE TABLE IF NOT EXISTS ledger (id INTEGER PRIMARY KEY, revision INTEGER, content TEXT)')
         initial = Ledger(revision=0, transactions=[], budgets=[], goals=[])

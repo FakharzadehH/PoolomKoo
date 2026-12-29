@@ -93,7 +93,7 @@ def export_book(ledger: Ledger) -> bytes:
                     cell.number_format = '#,##0'
         sheet.auto_filter.ref = sheet.dimensions
 
-    sources = {'blu': 'بلو', 'manual': 'دستی', 'voice': 'صوتی', 'text': 'متنی'}
+    sources = {'blu-alert': 'اعلان بلو', 'blu': 'بلو', 'manual': 'دستی', 'voice': 'صوتی', 'text': 'متنی'}
     table('تراکنش‌ها', ['تاریخ', 'شرح', 'دسته', 'برداشت (ریال)', 'واریز (ریال)', 'یادداشت', 'منبع'],
           ((jdatetime.date.fromgregorian(date=r.date).strftime('%Y/%m/%d'), r.title, r.category,
             r.amount if r.type == 'expense' else None, r.amount if r.type == 'income' else None,

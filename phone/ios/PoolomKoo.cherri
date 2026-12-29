@@ -1,0 +1,39 @@
+#include 'actions/text'
+#include 'actions/web'
+#include 'actions/crypto'
+#define name PoolomKoo
+#define color blue
+#define inputs text
+#question endpoint "نشانی دریافت اعلان را از پولم‌کو کپی کنید" "https://example.invalid/api/blu/alerts"
+#question phoneKey "کلید گوشی را از پولم‌کو کپی کنید. رمز بانک را وارد نکنید." ""
+
+const destination = text(endpoint)
+const key = text(phoneKey)
+const validURL = matchText('^https://[A-Za-z0-9.-]+(?::[0-9]+)?/api/blu/alerts$', destination)
+const validKey = matchText('^[A-Za-z0-9_-]{43}$', key)
+if !validURL { stop() }
+if !validKey { stop() }
+if !ShortcutInput {
+    const check = jsonRequest("{destination}", "POST", {"test": "ping"}, {"Authorization": "Bearer {key}"})
+    const response = getDictionary(check)
+    const result = getValue(response, "ok")
+    if result {
+        show("ارتباط با پولم‌کو برقرار شد. تراکنشی ثبت نشد.")
+    } else {
+        show("کلید گوشی و نشانی پولم‌کو را بررسی کنید.")
+    }
+    stop()
+}
+const raw = text("{ShortcutInput}")
+const excluded = matchText('(?i)رمز|کد|تایید|تأیید|درخواست|بررسی|ناموفق|لغو|مسدود|ورود|https?://|otp|password|verification', raw)
+if excluded { stop() }
+const alertLine = matchText('(?s)^\s*بلو(?:بانک)?\s+(?:برداشت پول|واریز پول|انتقال پل|دریافت پل|خرید|واریز|برداشت|انتقال وجه|کارت به کارت|دریافت وجه)\s+(?:[^\d\n]{1,70}?[،,]\s*)?([0-9۰-۹٠-٩][0-9۰-۹٠-٩,٬،]*)\s*(ر[یي]ال|تومان|تومن)\s+(از حساب شما (?:پرید|کسر شد|برداشت شد)|به حساب شما (?:نشست|واریز شد))[.،!\s]+(?:موجود[یي]|مانده)\s*[:：]\s*[0-9۰-۹٠-٩,٬،]+\s*(?:ر[یي]ال|تومان|تومن)\s+([0-9۰-۹٠-٩]{1,2}:[0-9۰-۹٠-٩]{2}(?::[0-9۰-۹٠-٩]{2})?)\s+([0-9۰-۹٠-٩]{4}[./-][0-9۰-۹٠-٩]{1,2}[./-][0-9۰-۹٠-٩]{1,2})\s*$', raw)
+if !alertLine { stop() }
+const amount = getMatchGroup(alertLine, 1)
+const unit = getMatchGroup(alertLine, 2)
+const direction = getMatchGroup(alertLine, 3)
+const clock = getMatchGroup(alertLine, 4)
+const day = getMatchGroup(alertLine, 5)
+const eventId = hash(raw, "SHA256")
+jsonRequest("{destination}", "POST", {"id": "{eventId}", "amount": "{amount}", "unit": "{unit}", "direction": "{direction}", "time": "{clock}", "date": "{day}"}, {"Authorization": "Bearer {key}"})
+stop()

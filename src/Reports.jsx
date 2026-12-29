@@ -23,7 +23,7 @@ export function Transactions({rows, edit, all, filter, setFilter, clear}) {
     (!filter || t.category === filter) && (type === 'all' || type === t.type) &&
     normalize([t.title, t.category, t.note, t.amount / 10].join(' ')).includes(normalize(search)))
   const result = summarize(visible)
-  const sources = {blu:'بلو', voice:'صوتی', manual:'دستی', text:'متنی'}
+  const sources = {'blu-alert':'اعلان بلو', blu:'صورتحساب بلو', voice:'صوتی', manual:'دستی', text:'متنی'}
   return <section className="panel transactions">
     {all ? <div className="row"><h2>تراکنش‌های اخیر</h2><button className="plain" onClick={all}>همه <ArrowLeft/></button></div> : <>
       <div className="filters">

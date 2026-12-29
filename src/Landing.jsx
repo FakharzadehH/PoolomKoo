@@ -72,9 +72,9 @@ export default function Landing({brand, toggle}) {
         <Section id="faq" label="سؤالات متداول" title="دربارهٔ پولم‌کو" centered>
           <div className="faq">{faq.map(([q,a],i) => <div key={q}><button aria-expanded={i === expanded} onClick={() => setExpanded(i === expanded ? -1 : i)}>{q}<ChevronDown/></button>{expanded === i && <p>{a}</p>}</div>)}</div>
         </Section>
-        <Section id="blu" label="بلوبانک سامان" title="گردش حسابت رو از بلو بیار" centered>
-          <p>از بخش «صورتحساب» اپ بلو فایل اکسل بگیر. توی پولم‌کو، مبلغ‌ها و ردیف‌های تکراری رو بررسی کن و فقط تراکنش‌های دلخواهت رو وارد کن.</p>
-          <a className="button" href="/app#bank">ورود صورتحساب بلو <ArrowUpLeft/></a>
+        <Section id="blu" label="بلوبانک سامان" title="واریز و برداشت بلو رو توی دفتر ببین" centered>
+          <p>گوشی‌ات رو وصل کن تا اعلان‌های تراکنش بلو توی دفترت بیاد. برای تراکنش‌های قدیمی‌تر، فایل اکسل صورتحساب رو وارد کن.</p>
+          <a className="button" href="/app#bank">راه‌اندازی اعلان‌های بلو <ArrowUpLeft/></a>
         </Section>
         <section className="landing-block centered"><h2>امروز چی خریدی؟</h2><div className="actions"><Open/><a className="button" href="/app#voice"><Mic/>ثبت با صدا</a></div></section>
       </div>

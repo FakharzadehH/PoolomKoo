@@ -4,22 +4,26 @@
 
 Blu Bank's [account statement guide](https://blubank.com/blog/account-statement/) explains a customer flow in the Blu app. From Home, the customer opens the statement icon beside the search icon, chooses a range of one, two, three, six, or twelve months, and requests an Excel or PDF statement.
 
-Blu also has a [commercial cooperation page](https://blubank.com/commercial-cooperation) for open banking APIs and lists `partnerships@bluteam.ir` for business partnership requests. The [business partnership page](https://blubank.com/business-partnership) and the [open banking article](https://blubank.com/blog/open-banking/) describe cooperation with businesses.
+Blu offers [open banking APIs for businesses](https://blubank.com/commercial-cooperation/). Its [open banking guide](https://blubank.com/blog/open-banking/) describes how customers can consent to sharing transaction data.
 
 Those pages do not confirm a retail read-only API that an individual can activate for a private app. PoolomKoo therefore does not ask for a Blu password, OTP, card number, or session cookie.
 
-## Current PoolomKoo boundary
+## Live alerts from your phone
 
-The private app uses the statement export flow that Blu documents.
+[Blu](https://blubank.com/) lets you choose SMS or app notifications for transaction alerts in the profile settings under «اطلاع‌رسانی». PoolomKoo accepts a short list of fields from your paired phone. [Set up Android or iPhone](../phone/README.md) to see supported new alerts in the dashboard. A connection test confirms that the phone can reach your server. It cannot verify the bank account, fetch a balance, or guarantee that an alert covers every transaction.
+
+On Android, the companion checks that the notification came from [Blu’s Android app](https://cafebazaar.ir/app/com.samanpr.blu) before reading the text. On iPhone, choose the sender from a Blu message you already received. A sender name alone cannot prove that a message came from the bank. Turn off automatic entry when pairing if you want to review every alert first.
+
+## Reconcile with a statement
 
 - The user exports a statement from the Blu app and uploads `.xlsx`, `.xls`, or `.csv` to PoolomKoo.
 - The server reads the first worksheet or CSV stream and returns table rows to the browser.
 - The browser detects dates, descriptions, debit and credit columns, direction columns, references, and times.
 - The user confirms the currency, corrects any column mapping, reviews every row, and chooses which rows to save.
-- Existing statement keys are skipped. Rows that match a manual or voice entry by date, amount, and type are shown as possible duplicates.
+- Existing statement keys are skipped. Rows that match a manual, text, voice or alert entry by date, amount, and type are shown as possible duplicates.
 - The ledger stores integer rials. The dashboard formats the same values as tomans.
 
-PDF import, automatic sign-in, background syncing, and a fake Blu endpoint are intentionally absent. The user stays in control of the statement file and the final import.
+Use Excel for the file import. The importer cannot read PDFs.
 
 ## Path to an approved API connection
 
@@ -65,4 +69,4 @@ Send this to the partnership contact only after checking the current address on 
 [نام و اطلاعات تماس]
 ```
 
-No request has been sent from PoolomKoo. Until Blu confirms an approved API flow, file import is the supported integration.
+No request has been sent from PoolomKoo. Phone alerts and statement import work independently of the partnership process.
