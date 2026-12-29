@@ -137,33 +137,39 @@ def test_transcription_reports_invalid_audio_and_uses_persian_language(test_clie
     assert calls['task'] == 'transcribe'
 
 
-def test_shenava_uses_local_files(monkeypatch):
+@pytest.mark.parametrize('key,repo_id,weights', [
+    ('shenava', 'Reza2kn/Shenava-Rizeh-v1.6', 'shenava-rizeh-v1.6.tzf'),
+    ('lombalo', 'lombalo/persian-lombalo', 'en-fa.tzf'),
+])
+def test_tinyasr_uses_local_files(monkeypatch, key, repo_id, weights):
     import huggingface_hub
 
+    monkeypatch.setattr(api.voice, 'MODEL', key)
     calls = []
 
     def lookup(repo, name, **options):
-        assert repo == 'Reza2kn/Shenava-Rizeh-v1.6'
-        assert options['revision'] == api.voice.SHENAVA_REVISION
+        assert repo == repo_id
+        assert len(options['revision']) == 40
         assert options['token'] is False
         calls.append(options['local_files_only'])
         return name
 
     monkeypatch.setattr(huggingface_hub, 'hf_hub_download', lookup)
-    assert api.voice.shenava_files() == ('shenava-rizeh-v1.6.tzf', 'silero_vad.onnx')
-    api.voice.shenava_files(download=True)
+    assert api.voice.tinyasr_files() == (weights, 'silero_vad.onnx')
+    api.voice.tinyasr_files(download=True)
     assert calls == [True, True, False, False]
 
 
-def test_shenava_final_words_and_silence(test_client, monkeypatch):
+@pytest.mark.parametrize('key', ['shenava', 'lombalo'])
+def test_tinyasr_final_words_and_silence(test_client, monkeypatch, key):
     from contextlib import nullcontext
     from unittest.mock import Mock
 
-    tinyasr = pytest.importorskip('tinyasr')
+    import tinyasr
     stream = Mock()
     recognizer = Mock()
     recognizer.stream.return_value = nullcontext(stream)
-    monkeypatch.setattr(api.voice, 'MODEL', 'shenava')
+    monkeypatch.setattr(api.voice, 'MODEL', key)
     monkeypatch.setattr(api.voice, 'model', lambda: recognizer)
 
     def word(text, join=False):
@@ -173,7 +179,7 @@ def test_shenava_final_words_and_silence(test_client, monkeypatch):
                                [tinyasr.Commit((word('دو'), word('میلیون')))]]
     stream.finish.return_value = [tinyasr.Commit((word('تومان'), word('.', True)))]
     response = test_client.post('/api/transcribe', content=silence_wav(2))
-    assert response.json() == {'text': 'دو میلیون تومان.', 'model': 'shenava', 'language': 'fa'}
+    assert response.json() == {'text': 'دو میلیون تومان.', 'model': key, 'language': 'fa'}
     recognizer.stream.assert_called_once_with(language='fa')
     assert [len(call.args[0]) for call in stream.push.call_args_list] == [32000, 32000]
 

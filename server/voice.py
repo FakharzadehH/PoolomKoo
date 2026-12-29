@@ -6,27 +6,31 @@ from threading import Lock
 
 from fastapi import HTTPException
 
-MODEL = os.getenv('POOLOMKOO_MODEL', 'turbo')
+MODEL = os.getenv('POOLOMKOO_MODEL', 'lombalo')
 CACHE = Path(__file__).resolve().parents[1] / '.models'
 LOCK = Lock()
-SHENAVA_REPO = 'Reza2kn/Shenava-Rizeh-v1.6'
-SHENAVA_REVISION = 'ba40e475ebb59484ef5ffbfdd7cb030848525e34'
+TINYASR_MODELS = {
+    'lombalo': ('lombalo/persian-lombalo', '9c1657431fe71192a6e04d017cd11fd3cd75a010', 'en-fa.tzf'),
+    'shenava': ('Reza2kn/Shenava-Rizeh-v1.6', 'ba40e475ebb59484ef5ffbfdd7cb030848525e34',
+                'shenava-rizeh-v1.6.tzf'),
+}
 
 
-def shenava_files(*, download=False):
+def tinyasr_files(*, download=False):
     from huggingface_hub import hf_hub_download
+    repo, revision, weights = TINYASR_MODELS[MODEL]
     return tuple(
-        hf_hub_download(SHENAVA_REPO, name, revision=SHENAVA_REVISION, cache_dir=CACHE,
+        hf_hub_download(repo, name, revision=revision, cache_dir=CACHE,
                         token=False, local_files_only=not download)
-        for name in ('shenava-rizeh-v1.6.tzf', 'silero_vad.onnx')
+        for name in (weights, 'silero_vad.onnx')
     )
 
 
 @lru_cache(maxsize=1)
 def model():
-    if MODEL == 'shenava':
+    if MODEL in TINYASR_MODELS:
         from tinyasr import Model
-        weights, vad = shenava_files()
+        weights, vad = tinyasr_files()
         return Model(weights, vad=vad, offline=True, threads=4)
 
     from faster_whisper import WhisperModel
@@ -52,7 +56,7 @@ def decode(data):
     return np.concatenate(frames)
 
 
-def shenava_text(recognizer, samples):
+def tinyasr_text(recognizer, samples):
     from tinyasr import Commit, Piece, Result
 
     # The stream API accepts up to one second of mono 16 kHz PCM per call.
@@ -80,8 +84,8 @@ def transcribe(data: bytes):
             recognizer = model()
         except Exception as error:
             raise HTTPException(503, 'model unavailable') from error
-        if MODEL == 'shenava':
-            text = shenava_text(recognizer, samples)
+        if MODEL in TINYASR_MODELS:
+            text = tinyasr_text(recognizer, samples)
         else:
             segments, _ = recognizer.transcribe(
                 samples.astype('float32') / 32768, language='fa', task='transcribe',
@@ -94,11 +98,11 @@ def transcribe(data: bytes):
 
 
 if __name__ == '__main__':
-    if MODEL == 'shenava':
+    if MODEL in TINYASR_MODELS:
         from importlib.util import find_spec
         if find_spec('tinyasr') is None:
-            raise SystemExit('Install server/requirements-shenava.txt first.')
-        shenava_files(download=True)
+            raise SystemExit('Install server/requirements.txt on a platform supported by TinyASR.')
+        tinyasr_files(download=True)
         languages = model().languages
     else:
         from faster_whisper.utils import download_model

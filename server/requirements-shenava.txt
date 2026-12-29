@@ -1,3 +1,1 @@
 -r requirements.txt
-tinyasr==0.2.0
-huggingface-hub==2.8.0

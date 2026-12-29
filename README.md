@@ -7,7 +7,7 @@ The app keeps its ledger in a local SQLite file. It accepts manual entries, Pers
 ## What it includes
 
 - An RTL Persian dashboard with monthly totals, transaction search, category breakdowns, six-month reports, budgets, savings goals, and a personal financial health score.
-- Offline Persian speech recognition with [Shenava Rizeh or Whisper](docs/persian-speech.md). Both run on the server CPU. The app processes recordings in memory.
+- Offline Persian speech recognition with [Persian Lombalo](docs/persian-speech.md) on the server CPU. Shenava and Whisper are also available. The app processes recordings in memory.
 - Persian amount and date parsing for text such as `دیروز دویست هزار تومن برای تاکسی دادم`.
 - Blu Bank statement import for `.xlsx`, `.xls`, and `.csv` files. The importer shows detected columns, lets you set the currency and transaction direction, flags possible duplicates, and waits for approval.
 - Excel export and JSON backup and restore.
@@ -36,14 +36,9 @@ uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r server/requirements-dev.txt
 ```
 
-Choose one speech model. For Persian on Apple Silicon or Linux x86-64, start with **Shenava Rizeh v1.6**. Its weights and voice detector total about 37 MB. The [Python wheels](https://github.com/yshalsager/tinyasr-python) support macOS 14+ on ARM64 and Linux x86-64 with glibc 2.28+.
+The default speech model is [Persian Lombalo](https://huggingface.co/lombalo/persian-lombalo). Its weights and voice detector total about 37 MB. The [TinyASR Python wheels](https://github.com/yshalsager/tinyasr-python) support macOS 14+ on Apple Silicon and Linux x86-64 with glibc 2.28+.
 
-```sh
-uv pip install --python .venv/bin/python -r server/requirements-shenava.txt
-export POOLOMKOO_MODEL=shenava
-```
-
-For Whisper Turbo, leave `POOLOMKOO_MODEL` unset. Then download your chosen model and start the server in the same shell.
+Download Lombalo once and start the server.
 
 ```sh
 HF_HUB_DISABLE_XET=1 HF_HUB_DISABLE_IMPLICIT_TOKEN=1 .venv/bin/python -m server.voice
@@ -51,7 +46,7 @@ npm run build
 npm start
 ```
 
-On subsequent starts, run `POOLOMKOO_MODEL=shenava npm start` for Shenava or `npm start` for the default Whisper Turbo. The server only reads local model files during transcription. If the configured model is missing, voice entry reports an error and you can still type.
+On subsequent starts, run `npm start`. The server only reads local model files during transcription. If the configured model is missing, voice entry reports an error and you can still type.
 
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) for the landing page or [http://127.0.0.1:8000/app](http://127.0.0.1:8000/app) for the ledger.
 
@@ -69,9 +64,10 @@ Choose «ثبت با صدا» on the dashboard. Record one transaction, upload a
 
 The server accepts audio clips up to 40 seconds and request bodies up to 12 MiB. A clear sentence with an explicit amount gives the best result. The app warns when it hears an ambiguous amount or has to infer the scale of a colloquial phrase such as `تومن`.
 
-To try the smaller Whisper model, use the same name for setup and startup.
+To try Shenava Rizeh, set `POOLOMKOO_MODEL=shenava` for both the download and server commands. To use Whisper, install the optional runtime and select `small` or `turbo`. For example, these commands select Whisper Small.
 
 ```sh
+uv pip install --python .venv/bin/python -r server/requirements-whisper.txt
 POOLOMKOO_MODEL=small .venv/bin/python -m server.voice
 POOLOMKOO_MODEL=small npm start
 ```
@@ -94,7 +90,7 @@ ssh -N -L 127.0.0.1:8000:127.0.0.1:8000 user@your-host
 
 Then visit [the ledger](http://127.0.0.1:8000/app) on that computer. For a private HTTPS reverse proxy, set both `POOLOMKOO_PASSWORD` and `POOLOMKOO_HOST` (hostname only). Preserve the original `Host` header, forward to loopback and restrict access to your own devices. Keep the Vite development server private.
 
-The database, JSON backups and Excel exports are unencrypted. Keep them in private storage. Restoring a JSON backup replaces the current ledger.
+An HTTPS proxy such as Cloudflare that terminates TLS can read the login, audio and ledger requests it forwards. Use the SSH tunnel if you want to keep them off the proxy. The database, JSON backups and Excel exports are unencrypted. Keep them in private storage. Restoring a JSON backup replaces the current ledger.
 
 Set `POOLOMKOO_DB` when you want the database somewhere else.
 

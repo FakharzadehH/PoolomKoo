@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { answer, monthOf, today, jalali, parseDate, parseSpeech, shiftMonth, parseMoney, summarize, health, inMonth } from '../src/finance.js'
 
 const samples = [
+  ['امروز برای خرید موادغذای ۵ میلیون تومان خرج کردم.',5000000,'expense','خوراک و خرید روزانه'],
   ['سی و پنج میلیون حقوق گرفتم',35000000,'income','حقوق'],
   ['سیو پنج میلیون تومان حقوق گرفتم',35000000,'income','حقوق'],
   ['۳۵ میلیون حقوق اومد به حسابم',35000000,'income','حقوق'],

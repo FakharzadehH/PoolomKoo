@@ -1,6 +1,6 @@
 # Persian speech recognition in PoolomKoo
 
-For short Persian transactions on a supported CPU, try [Shenava Rizeh v1.6](https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6). It tied for first on exact amounts in the local test. Its model card documents the training data, evaluation and optional language model separately. PoolomKoo uses the 34.6 MB Zipformer2 weights and a 2.2 MB Silero voice detector, with no additional language model.
+PoolomKoo uses [Persian Lombalo](https://huggingface.co/lombalo/persian-lombalo) by default. It runs offline with 34.6 MB of Zipformer2 weights and a 2.2 MB Silero voice detector. The server uses the same TinyASR runtime for [Shenava Rizeh v1.6](https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6).
 
 ## Local comparison
 
@@ -17,7 +17,18 @@ Times are approximate wall-clock measurements on one Apple Silicon Mac using fou
 
 Both leaders missed the same phrase, «پریروز سه میلیون و دویست هزار تومان پاداش گرفتم». The resulting amount was 200,000 tomans instead of 3,200,000. Always review the amount, especially when the speaker uses a mix of millions and thousands. Two synthetic voices give limited evidence about accents, background noise and real microphones.
 
-## How the public evidence compares
+## Public Persian recordings
+
+Lombalo’s [published comparison](https://huggingface.co/lombalo/persian-lombalo#benchmark-results) used Shenava v1.5. A separate check on this project compared the two installed models on 160 public recordings. Both used the same 16 kHz streaming decoder and Persian language setting.
+
+| Sample | Lombalo word error rate | Shenava v1.6 word error rate |
+| --- | ---: | ---: |
+| 80 [Neyshekar](https://huggingface.co/datasets/shekar-ai/Neyshekar) test clips | 4.02% | 8.33% |
+| 80 [VisualEars](https://huggingface.co/datasets/Reza2kn/visualears-golden-6669) test clips | 8.14% | 11.98% |
+
+Each sample used eight evenly spaced blocks of ten clips. Scoring normalized Arabic letter variants and replaced punctuation and half-spaces with spaces. These small samples measure transcription errors. Use the financial test above to compare exact amounts.
+
+## Other benchmarks
 
 - The [PESTE benchmark](https://github.com/ArmanJR/PESTE-Benchmark/blob/main/docs/full-leaderboard.md) reports 15.55% word error for Shenava Rizeh **v1.0** and 20.27% for Whisper Turbo on 871 Persian FLEURS recordings. The character error rates were close. This benchmark covers an earlier Shenava model.
 - The [TinyASR project benchmark](https://dkaraush.github.io/tinyasr/benchmark.html) reports 5.48% word error for its own Persian model and 18.12% for Whisper Turbo on its FLEURS subset. This is a separate evaluation with different samples and scoring.
@@ -25,6 +36,6 @@ Both leaders missed the same phrase, «پریروز سه میلیون و دوی�
 
 ## Running the models
 
-Follow the [installation guide](../README.md#install) to download a model once. Set `POOLOMKOO_MODEL=shenava` on startup to use Shenava. The server loads weights from the pinned revision in [server/voice.py](../server/voice.py) and keeps the audio in memory. Leaving the variable unset selects Whisper Turbo. TinyASR Persian and Lombalo were comparison models only.
+Follow the [installation guide](../README.md#install) to download the selected model once. Leaving `POOLOMKOO_MODEL` unset selects Lombalo. Set it to `shenava` for Shenava Rizeh or install the optional Whisper runtime and choose `turbo` or `small`. Use the same setting for the model download and server startup. The TinyASR models use pinned revisions in [server/voice.py](../server/voice.py). The server processes recordings in memory.
 
-The [Shenava weights](https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6#license-and-credits) and [TinyASR runtime](https://github.com/dkaraush/tinyasr) use GPL-3.0-or-later. Review those terms before redistributing a combined build. The repository contains no model weights, bank data or audio samples.
+The [Lombalo weights](https://huggingface.co/lombalo/persian-lombalo), [Shenava weights](https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6#license-and-credits) and [TinyASR runtime](https://github.com/dkaraush/tinyasr) use GPL-3.0-or-later. Review those terms before redistributing a combined build. The repository contains no model weights, bank data or audio samples.
